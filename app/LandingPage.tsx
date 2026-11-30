@@ -5,10 +5,21 @@ import Link from "next/link";
 export default function HomePage({ currentSeason }: { currentSeason: any }) {
   const isAuctionOver = new Date() > new Date(currentSeason?.auctionDate);
   const isEndDate = new Date() > new Date(currentSeason?.endDate);
-  const date = new Date(currentSeason?.auctionDate);
-  const auctionDate = date.toDateString();
 
-  //   console.log(currentSeason, "sssssssssssss");
+  const formatSeasonDate = (value?: string | Date | null) => {
+    if (!value) return "TBA";
+    // Season dates are calendar dates stored as UTC timestamps —
+    // format in UTC so local timezone does not shift the day (e.g. 1 Dec → 2 Dec).
+    return new Date(value).toLocaleDateString("en-IN", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+  };
+
+  const auctionDate = formatSeasonDate(currentSeason?.auctionDate);
+  const leagueStartDate = formatSeasonDate(currentSeason?.startDate);
 
   return (
     <main className="bg-linear-to-b from-[#071A2E] via-[#0A1929] to-[#071A2E] text-white overflow-hidden mt-15">
@@ -66,8 +77,8 @@ export default function HomePage({ currentSeason }: { currentSeason: any }) {
 
           <div className="mt-12 flex flex-wrap justify-center gap-6 text-sm">
             {[
-              { icon: "🔥", label: "Auction", value: "21 Dec 2025" },
-              { icon: "🚀", label: "League Starts", value: "28 Dec 2025" },
+              { icon: "🚀", label: "Registration Starts", value: leagueStartDate },
+              { icon: "🔥", label: "Auction", value: auctionDate },
               { icon: "⚡", label: "Format", value: "6 Overs" },
             ].map((item, i) => (
               <div
