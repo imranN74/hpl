@@ -312,8 +312,7 @@ export default function AdminDashboard({
                   <p className="text-sm text-white/70">Payment Screenshot</p>
                   <Button
                     size="sm"
-                    variant="outline"
-                    className="border-white/30 text-white"
+                    className="bg-yellow-400 text-[#071A2E] hover:bg-yellow-300 font-semibold"
                     onClick={() => setScreenshotOpen((v) => !v)}
                   >
                     {screenshotOpen ? "Hide" : "View"} Screenshot
