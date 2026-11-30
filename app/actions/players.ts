@@ -2,6 +2,7 @@
 
 import prisma from "@/lib/prisma";
 import cloudinary from "@/lib/cloudinary";
+import { getCurrentAccount } from "@/lib/auth";
 
 export interface PlayerInput {
   name: string;
@@ -80,7 +81,7 @@ export async function playerRegistration(formData: FormData) {
     });
 
     /* ===================== DB SAVE ===================== */
-    await prisma.player.create({
+    const player = await prisma.player.create({
       data: {
         name,
         fatherName,
@@ -92,6 +93,9 @@ export async function playerRegistration(formData: FormData) {
         panchayat,
         address,
         photoUrl: uploadResult.secure_url,
+        termsAccepted: true,
+        payment: false,
+        paymentStatus: "UNPAID",
         season: {
           connect: { id: seasonId },
         },
@@ -101,6 +105,7 @@ export async function playerRegistration(formData: FormData) {
     return {
       success: true,
       message: "Player registered successfully",
+      playerId: player.id,
     };
   } catch (error: any) {
     console.error("playerRegistration error:", error);
@@ -336,6 +341,7 @@ export async function getPlayersForAuction({
     const where: any = {
       seasonId,
       isActive: true,
+      payment: true,
     };
 
     /* -------- SEARCH -------- */
@@ -585,5 +591,288 @@ export async function updateSoldPlayer({
       success: false,
       message: "Failed to update player",
     };
+  }
+}
+
+//______PAYMENT PROOF SUBMISSION____________
+
+export async function submitPaymentProof(formData: FormData) {
+  try {
+    const playerId = formData.get("playerId") as string;
+    const screenshot = formData.get("screenshot") as File;
+
+    if (!playerId || !screenshot) {
+      return {
+        success: false,
+        message: "Player ID and payment screenshot are required",
+      };
+    }
+
+    const player = await prisma.player.findUnique({
+      where: { id: playerId },
+    });
+
+    if (!player || !player.isActive) {
+      return { success: false, message: "Player not found" };
+    }
+
+    if (player.paymentStatus === "APPROVED") {
+      return {
+        success: false,
+        message: "Payment already approved",
+      };
+    }
+
+    if (player.paymentStatus === "PENDING") {
+      return {
+        success: false,
+        message: "Payment proof already submitted and pending review",
+      };
+    }
+
+    const bytes = await screenshot.arrayBuffer();
+    const buffer = Buffer.from(bytes);
+    const base64 = `data:${screenshot.type};base64,${buffer.toString("base64")}`;
+
+    const uploadResult = await cloudinary.uploader.upload(base64, {
+      folder: "hpl/payment_screenshots",
+      resource_type: "image",
+    });
+
+    await prisma.player.update({
+      where: { id: playerId },
+      data: {
+        paymentScreenshot: uploadResult.secure_url,
+        paymentStatus: "PENDING",
+        payment: false,
+        paymentRejectionReason: null,
+      },
+    });
+
+    return {
+      success: true,
+      message: "Payment proof submitted successfully",
+    };
+  } catch (error) {
+    console.error("submitPaymentProof error:", error);
+    return {
+      success: false,
+      message: "Failed to submit payment proof",
+    };
+  }
+}
+
+export async function getPaymentPageData(playerId: string) {
+  try {
+    const player = await prisma.player.findUnique({
+      where: { id: playerId },
+      select: {
+        id: true,
+        name: true,
+        phone: true,
+        payment: true,
+        paymentStatus: true,
+        paymentScreenshot: true,
+        paymentRejectionReason: true,
+        season: {
+          select: {
+            id: true,
+            seasonName: true,
+            seasonNumber: true,
+            year: true,
+            registrationFee: true,
+            isActive: true,
+          },
+        },
+      },
+    });
+
+    if (!player) {
+      return { success: false as const, message: "Player not found" };
+    }
+
+    const paymentAdmin = await prisma.paymentAdmin.findFirst({
+      orderBy: { createdAt: "desc" },
+      select: {
+        qrImageUrl: true,
+        upiId: true,
+        name: true,
+        phone: true,
+      },
+    });
+
+    if (!paymentAdmin) {
+      return {
+        success: false as const,
+        message: "Payment details are not configured yet",
+      };
+    }
+
+    return {
+      success: true as const,
+      player,
+      paymentAdmin,
+      registrationFee: player.season.registrationFee,
+    };
+  } catch (error) {
+    console.error("getPaymentPageData error:", error);
+    return {
+      success: false as const,
+      message: "Failed to load payment details",
+    };
+  }
+}
+
+//______ADMIN PLAYER LIST____________
+
+export type AdminPaymentTab =
+  | "ALL"
+  | "UNPAID"
+  | "PENDING"
+  | "APPROVED"
+  | "REJECTED";
+
+export async function getPlayersForAdmin({
+  seasonId,
+  tab,
+  search,
+}: {
+  seasonId: string;
+  tab: AdminPaymentTab;
+  search?: string;
+}) {
+  try {
+    const where: any = {
+      seasonId,
+      isActive: true,
+    };
+
+    if (tab !== "ALL") {
+      where.paymentStatus = tab;
+    }
+
+    if (search?.trim()) {
+      where.OR = [
+        { name: { contains: search.trim(), mode: "insensitive" } },
+        { phone: { contains: search.trim(), mode: "insensitive" } },
+        { panchayat: { contains: search.trim(), mode: "insensitive" } },
+      ];
+    }
+
+    const players = await prisma.player.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        name: true,
+        fatherName: true,
+        phone: true,
+        age: true,
+        role: true,
+        panchayat: true,
+        photoUrl: true,
+        payment: true,
+        paymentStatus: true,
+        paymentScreenshot: true,
+        paymentRejectionReason: true,
+        createdAt: true,
+      },
+    });
+
+    return { success: true, players };
+  } catch (error) {
+    console.error("getPlayersForAdmin error:", error);
+    return {
+      success: false,
+      message: "Failed to fetch players",
+      players: [],
+    };
+  }
+}
+
+export async function approvePlayerPayment(playerId: string) {
+  try {
+    const account = await getCurrentAccount();
+
+    if (
+      !account.isLoggedIn ||
+      account.accountType !== "USER" ||
+      account.user.role !== "ADMIN"
+    ) {
+      return { success: false, message: "Unauthorized" };
+    }
+
+    if (!playerId) {
+      return { success: false, message: "Player ID required" };
+    }
+
+    const player = await prisma.player.findUnique({ where: { id: playerId } });
+    if (!player) {
+      return { success: false, message: "Player not found" };
+    }
+
+    if (!player.paymentScreenshot) {
+      return {
+        success: false,
+        message: "No payment screenshot to approve",
+      };
+    }
+
+    await prisma.player.update({
+      where: { id: playerId },
+      data: {
+        payment: true,
+        paymentStatus: "APPROVED",
+        paymentRejectionReason: null,
+      },
+    });
+
+    return { success: true, message: "Payment approved" };
+  } catch (error) {
+    console.error("approvePlayerPayment error:", error);
+    return { success: false, message: "Failed to approve payment" };
+  }
+}
+
+export async function rejectPlayerPayment({
+  playerId,
+  reason,
+}: {
+  playerId: string;
+  reason?: string;
+}) {
+  try {
+    const account = await getCurrentAccount();
+
+    if (
+      !account.isLoggedIn ||
+      account.accountType !== "USER" ||
+      account.user.role !== "ADMIN"
+    ) {
+      return { success: false, message: "Unauthorized" };
+    }
+
+    if (!playerId) {
+      return { success: false, message: "Player ID required" };
+    }
+
+    const player = await prisma.player.findUnique({ where: { id: playerId } });
+    if (!player) {
+      return { success: false, message: "Player not found" };
+    }
+
+    await prisma.player.update({
+      where: { id: playerId },
+      data: {
+        payment: false,
+        paymentStatus: "REJECTED",
+        paymentRejectionReason: reason?.trim() || null,
+      },
+    });
+
+    return { success: true, message: "Payment rejected" };
+  } catch (error) {
+    console.error("rejectPlayerPayment error:", error);
+    return { success: false, message: "Failed to reject payment" };
   }
 }

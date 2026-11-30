@@ -9,6 +9,7 @@ const seasonSchema = z.object({
   seasonName: z.string().optional(),
   year: z.string().min(4),
   seasonNumber: z.number().int().positive(),
+  registrationFee: z.number().int().nonnegative(),
 
   // values like "2025-12-21"
   startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -68,6 +69,7 @@ export async function POST(req: Request) {
         startDate,
         endDate,
         auctionDate,
+        registrationFee: data.registrationFee,
       },
     });
 

@@ -25,12 +25,7 @@ export type CurrentAccount =
       isLoggedIn: false;
     };
 
-export async function getCurrentAccount(): Promise<CurrentAccount> {
-  const cookieStore = await cookies();
-  const token = cookieStore.get("auth_token")?.value;
-
-  if (!token) return { isLoggedIn: false };
-
+function accountFromToken(token: string): CurrentAccount {
   try {
     const payload = verifyJwt(token);
 
@@ -59,4 +54,23 @@ export async function getCurrentAccount(): Promise<CurrentAccount> {
   } catch {
     return { isLoggedIn: false };
   }
+}
+
+export async function getCurrentAccount(
+  req?: Request
+): Promise<CurrentAccount> {
+  // Prefer Authorization: Bearer <token> (Postman / API clients)
+  const authHeader = req?.headers.get("authorization");
+  if (authHeader?.startsWith("Bearer ")) {
+    const bearerToken = authHeader.slice(7).trim();
+    if (bearerToken) return accountFromToken(bearerToken);
+  }
+
+  // Fall back to auth_token cookie (browser)
+  const cookieStore = await cookies();
+  const cookieToken = cookieStore.get("auth_token")?.value;
+
+  if (!cookieToken) return { isLoggedIn: false };
+
+  return accountFromToken(cookieToken);
 }

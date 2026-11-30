@@ -109,7 +109,7 @@ export default function HomePage({ currentSeason }: { currentSeason: any }) {
                 showcase explosive talent in a fast-paced{" "}
                 <span className="text-yellow-400 font-bold">6-over format</span>
                 . Now entering its{" "}
-                <span className="text-yellow-400 font-bold">3rd season</span>,
+                <span className="text-yellow-400 font-bold">{currentSeason?.seasonName} season</span>,
                 HPL brings unmatched energy, live auctions, and competitive team
                 battles.
               </p>
@@ -117,7 +117,7 @@ export default function HomePage({ currentSeason }: { currentSeason: any }) {
               <div className="grid grid-cols-2 gap-6 mt-10">
                 {[
                   { value: "6", label: "Teams", icon: "👥" },
-                  { value: "3rd", label: "Season", icon: "🏆" },
+                  { value: currentSeason?.seasonName, label: "Season", icon: "🏆" },
                   { value: "T6", label: "Format", icon: "⚡" },
                   { value: "Live", label: "Auction", icon: "💰" },
                 ].map((stat, i) => (

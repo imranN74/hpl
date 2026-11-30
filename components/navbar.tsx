@@ -86,11 +86,17 @@ export default function Navbar({
             <li>
               <Link
                 href={
-                  account?.accountType === "OWNER" ? "/owner" : "/auctioneer"
+                  account?.accountType === "OWNER"
+                    ? "/owner"
+                    : account?.user?.role === "ADMIN"
+                      ? "/admin"
+                      : "/auctioneer"
                 }
                 className="block hover:text-yellow-400"
               >
-                Players List
+                {account?.user?.role === "ADMIN"
+                  ? "Admin Panel"
+                  : "Players List"}
               </Link>
             </li>
           ) : (
@@ -222,12 +228,18 @@ export default function Navbar({
               <li>
                 <Link
                   href={
-                    account?.accountType === "OWNER" ? "/owner" : "/auctioneer"
+                    account?.accountType === "OWNER"
+                      ? "/owner"
+                      : account?.user?.role === "ADMIN"
+                        ? "/admin"
+                        : "/auctioneer"
                   }
                   onClick={() => setMobileOpen(false)}
                   className="block hover:text-yellow-400"
                 >
-                  Players List
+                  {account?.user?.role === "ADMIN"
+                    ? "Admin Panel"
+                    : "Players List"}
                 </Link>
               </li>
             )}

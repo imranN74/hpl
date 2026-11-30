@@ -18,6 +18,13 @@ enum UserRole {
   AUCTIONEER
 }
 
+enum PaymentStatus {
+  UNPAID
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 model User {
   id        String   @id @default(uuid())
   name      String
@@ -55,39 +62,56 @@ model Team {
 }
 
 model Season {
-  id           String   @id @default(uuid())
-  seasonName   String?
-  year         String
-  seasonNumber Int
-  startDate    DateTime
-  endDate      DateTime
-  auctionDate  DateTime
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-  isActive     Boolean  @default(true)
-  players      Player[]
+  id              String   @id @default(uuid())
+  seasonName      String?
+  year            String
+  seasonNumber    Int
+  startDate       DateTime
+  endDate         DateTime
+  auctionDate     DateTime
+  registrationFee Int
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  isActive        Boolean  @default(true)
+  players         Player[]
 }
 
 model Player {
-  id            String   @id @default(uuid())
-  name          String
-  fatherName    String
-  phone         String
-  age           Int
-  role          String
-  battingStyle  String?
-  bowlingStyle  String?
-  panchayat     String
-  address       String
-  photoUrl      String?
-  seasonId      String
-  teamId        String?
-  price         Int?
-  approved      Boolean  @default(false)
-  termsAccepted Boolean  @default(false)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-  isActive      Boolean  @default(true)
-  team          Team?    @relation(fields: [teamId], references: [id])
-  season        Season   @relation(fields: [seasonId], references: [id])
+  id                     String        @id @default(uuid())
+  name                   String
+  fatherName             String
+  phone                  String
+  age                    Int
+  role                   String
+  battingStyle           String?
+  bowlingStyle           String?
+  panchayat              String
+  address                String
+  photoUrl               String?
+  seasonId               String
+  teamId                 String?
+  price                  Int?
+  approved               Boolean       @default(false)
+  termsAccepted          Boolean       @default(false)
+  payment                Boolean       @default(false)
+  paymentStatus          PaymentStatus @default(UNPAID)
+  paymentScreenshot      String?
+  paymentRejectionReason String?
+  createdAt              DateTime      @default(now())
+  updatedAt              DateTime      @updatedAt
+  isActive               Boolean       @default(true)
+  team                   Team?         @relation(fields: [teamId], references: [id])
+  season                 Season        @relation(fields: [seasonId], references: [id])
+}
+
+model PaymentAdmin {
+  id         String   @id @default(uuid())
+  qrImageUrl String
+  upiId      String
+  name       String
+  phone      String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@map("payment_admin")
 }

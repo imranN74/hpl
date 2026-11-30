@@ -16,9 +16,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import toast from "react-hot-toast";
+import { useRouter } from "next/navigation";
 import { playerRegistration } from "../actions/players";
 
 export default function PlayerRegistrationPage(seasonData: any) {
+  const router = useRouter();
   const [preview, setPreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -31,9 +33,21 @@ export default function PlayerRegistrationPage(seasonData: any) {
   const [battingStyle, setBattingStyle] = useState("");
   const [bowlingStyle, setBowlingStyle] = useState("");
 
+  const MAX_PHOTO_SIZE_MB = 5;
+
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    if (file.size > MAX_PHOTO_SIZE_MB * 1024 * 1024) {
+      toast.error(
+        "Image is too large. Please upload a photo smaller than 5MB."
+      );
+      e.target.value = "";
+      setPreview(null);
+      return;
+    }
+
     setPreview(URL.createObjectURL(file));
   };
 
@@ -46,29 +60,32 @@ export default function PlayerRegistrationPage(seasonData: any) {
         toast.error("Please accept Terms & Conditions.");
         return;
       }
+
+      const imageFile = fileRef.current?.files?.[0];
+      if (!imageFile) {
+        toast.error("Please upload a player photo");
+        return;
+      }
+      if (imageFile.size > MAX_PHOTO_SIZE_MB * 1024 * 1024) {
+        toast.error(
+          "Image is too large. Please upload a photo smaller than 5MB."
+        );
+        return;
+      }
+
       setLoading(true);
 
       const formData = new FormData(form);
       formData.append("seasonId", seasonData?.seasonData?.id);
-
-      // Get the image file and append it
-      const imageFile = fileRef.current?.files?.[0];
-      if (imageFile) {
-        formData.set("photo", imageFile);
-      }
+      formData.set("photo", imageFile);
 
       const response = await playerRegistration(formData);
 
-      if (response?.success) {
+      if (response?.success && response.playerId) {
         toast.success(response.message);
-        form.reset();
-        setPreview(null);
-        setRole("");
-        setBattingStyle("");
-        setBowlingStyle("");
-        setAcceptedTerms(false);
+        router.push(`/register/payment/${response.playerId}`);
       } else {
-        toast.error(response.message);
+        toast.error(response.message || "Registration failed");
       }
     } catch (error: any) {
       console.log(error);
