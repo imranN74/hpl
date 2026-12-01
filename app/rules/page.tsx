@@ -90,6 +90,12 @@ export default function RulesPage() {
               <li>Players must maintain sportsmanship at all times.</li>
               <li>Abusive language or fighting is strictly prohibited.</li>
               <li>The management can take strict disciplinary action.</li>
+              <li>
+                If a player is registered and bought by a team but fails to
+                appear or participate during the tournament, they will be banned
+                for 2 years and will not be allowed to register for HPL during
+                that period.
+              </li>
             </ul>
           </Section>
 

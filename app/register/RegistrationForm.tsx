@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/select";
 import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
+import { Plus } from "lucide-react";
 import { playerRegistration } from "../actions/players";
 
 export default function PlayerRegistrationPage(seasonData: any) {
@@ -114,21 +115,38 @@ export default function PlayerRegistrationPage(seasonData: any) {
 
         <CardContent>
           {/* Avatar Upload */}
-          <div className="flex flex-col items-center mb-8">
+          <div className="flex flex-col items-center mb-8 gap-3">
             <div
               onClick={() => fileRef.current?.click()}
-              className="relative h-36 w-36 rounded-full overflow-hidden border-4 border-muted cursor-pointer hover:opacity-90 transition"
+              className={`relative h-36 w-36 rounded-full overflow-hidden cursor-pointer transition hover:opacity-90 ${
+                preview
+                  ? "border-4 border-muted"
+                  : "border-2 border-dashed border-muted-foreground/50 bg-muted/30"
+              }`}
             >
-              <Image
-                src={preview || "/avtar-placeholder.png"}
-                alt="Player Photo"
-                fill
-                className="object-cover"
-              />
+              {preview ? (
+                <Image
+                  src={preview}
+                  alt="Player Photo"
+                  fill
+                  className="object-cover"
+                />
+              ) : (
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <Plus className="h-10 w-10 text-muted-foreground/70" strokeWidth={1.5} />
+                </div>
+              )}
             </div>
 
-            <p className="text-sm text-muted-foreground mt-2">
+            <p className="text-sm text-muted-foreground">
               Click to upload player photo
+            </p>
+
+            <p className="max-w-md rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-center text-sm text-amber-900">
+              नोट: कृपया अपनी वर्तमान फोटो अपलोड करें, जिसमें आपका चेहरा साफ़ और
+              स्पष्ट दिखाई दे। आपकी फोटो सत्यापन (Verification) के लिए भेजी
+              जाएगी। गलत, धुंधली या अस्पष्ट फोटो अपलोड करने पर आपका रजिस्ट्रेशन
+              अस्वीकार (Reject) किया जा सकता है।
             </p>
 
             <Input

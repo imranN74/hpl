@@ -234,6 +234,12 @@ export default function PaymentPageClient({
             <div className="space-y-4">
               <div className="space-y-2">
                 <Label>Upload Payment Screenshot</Label>
+                <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                  नोट: आप भुगतान (Payment) का सही स्क्रीनशॉट अपलोड करें, क्योंकि
+                  इसे जाँच (Verification) के लिए एडमिन के पास भेजा जाएगा। गलत या
+                  अमान्य स्क्रीनशॉट अपलोड करने पर आपका भुगतान अस्वीकार (Reject) कर
+                  दिया जाएगा।
+                </p>
                 <Input
                   ref={fileRef}
                   type="file"
