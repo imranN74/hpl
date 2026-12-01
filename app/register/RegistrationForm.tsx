@@ -75,6 +75,7 @@ export default function PlayerRegistrationPage(seasonData: any) {
       }
 
       setLoading(true);
+      const toastId = toast.loading("Preparing your registration...");
 
       const formData = new FormData(form);
       formData.append("seasonId", seasonData?.seasonData?.id);
@@ -83,11 +84,12 @@ export default function PlayerRegistrationPage(seasonData: any) {
       const response = await playerRegistration(formData);
 
       if (response?.success && response.playerId) {
-        toast.success(response.message);
+        toast.loading("Taking you to payment page...", { id: toastId });
         router.push(`/register/payment/${response.playerId}`);
-      } else {
-        toast.error(response.message || "Registration failed");
+        return;
       }
+
+      toast.error(response.message || "Registration failed", { id: toastId });
     } catch (error: any) {
       console.log(error);
       toast.error("Something went wrong");
@@ -287,6 +289,31 @@ export default function PlayerRegistrationPage(seasonData: any) {
                 className="text-base"
               />
             </div>
+
+            <div className="rounded-xl border border-zinc-300 bg-white/70 px-4 py-4 space-y-3">
+              <p className="font-bold text-base">Declaration :-</p>
+              <ol className="list-decimal pl-5 space-y-1.5 text-sm leading-relaxed text-zinc-800">
+                <li>I am willing to participate in Hurlung Premier League.</li>
+                <li>
+                  I agree to obey the rules and regulations of the tournament
+                  and play with true sportsmen spirit.
+                </li>
+                <li>
+                  I am also aware that if I violate the conditions. I am liable
+                  to deregistration.
+                </li>
+                <li>The given information is true and legal.</li>
+                <li>
+                  Neither the committee nor the sponsors will be responsible in
+                  case of any accident.
+                </li>
+              </ol>
+              <p className="text-sm font-semibold text-[#8B2E2E] leading-relaxed">
+                ➤ If any Owner does not buy any players in the auction the
+                committee will not be Responsible for that.
+              </p>
+            </div>
+
             <div className="flex items-center gap-2 rounded-lg p-4">
               <Checkbox
                 id="terms"
@@ -312,7 +339,7 @@ export default function PlayerRegistrationPage(seasonData: any) {
               disabled={loading}
               className="w-full h-14 text-lg rounded-xl cursor-pointer"
             >
-              {loading ? "Submitting..." : "Submit Registration"}
+              {loading ? "Please wait..." : "Continue to Payment →"}
             </Button>
           </form>
         </CardContent>

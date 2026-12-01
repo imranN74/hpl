@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -51,6 +51,10 @@ export default function PaymentPageClient({
   );
   const [status, setStatus] = useState(player.paymentStatus);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    toast.dismiss();
+  }, []);
 
   const canUpload = status === "UNPAID" || status === "REJECTED";
 
@@ -141,6 +145,14 @@ export default function PaymentPageClient({
                 ? "Your registration payment has been verified. You are eligible for the auction."
                 : "Thank you! Your payment screenshot is under admin review. You will be eligible for auction after approval."}
             </p>
+            {status !== "APPROVED" && (
+              <p className="rounded-lg border border-amber-400 bg-amber-50 px-3 py-2 text-sm text-amber-950 text-left leading-relaxed">
+                नोट: आपका भुगतान स्क्रीनशॉट एडमिन के पास अनुमोदन (Approval) के
+                लिए भेजा गया है। जाँच के बाद ही आपका रजिस्ट्रेशन स्वीकृत होगा।
+                यदि गलत, अस्पष्ट या अमान्य भुगतान स्क्रीनशॉट अपलोड किया गया है,
+                तो आपका भुगतान अस्वीकार (Reject) कर दिया जाएगा।
+              </p>
+            )}
             <p className="text-sm font-medium text-[#071A2E]">
               Player: {player.name}
             </p>
@@ -174,6 +186,14 @@ export default function PaymentPageClient({
                 {player.paymentRejectionReason ||
                   "Please re-upload a clear payment screenshot."}
               </p>
+            </div>
+          )}
+
+          {canUpload && (
+            <div className="rounded-xl border-2 border-red-500 bg-red-100 px-4 py-3 text-sm font-semibold text-red-700 shadow-sm">
+              महत्वपूर्ण: भुगतान स्क्रीनशॉट अपलोड किए बिना आपका रजिस्ट्रेशन
+              अस्वीकार (Reject) कर दिया जाएगा। कृपया भुगतान के बाद स्क्रीनशॉट
+              अवश्य अपलोड करें।
             </div>
           )}
 
@@ -232,9 +252,16 @@ export default function PaymentPageClient({
 
           {canUpload && (
             <div className="space-y-4">
-              <div className="space-y-2">
-                <Label>Upload Payment Screenshot</Label>
-                <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              <div className="space-y-3 rounded-xl border-2 border-dashed border-amber-500 bg-amber-50 p-4 ring-4 ring-amber-300/50">
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-amber-500 text-white shadow animate-bounce">
+                    <Upload className="h-4 w-4" />
+                  </span>
+                  <Label className="text-base font-bold text-amber-950">
+                    Upload Payment Screenshot *
+                  </Label>
+                </div>
+                <p className="rounded-lg border border-amber-400 bg-white/80 px-3 py-2 text-sm text-amber-950">
                   नोट: आप भुगतान (Payment) का सही स्क्रीनशॉट अपलोड करें, क्योंकि
                   इसे जाँच (Verification) के लिए एडमिन के पास भेजा जाएगा। गलत या
                   अमान्य स्क्रीनशॉट अपलोड करने पर आपका भुगतान अस्वीकार (Reject) कर
@@ -245,8 +272,11 @@ export default function PaymentPageClient({
                   type="file"
                   accept="image/*"
                   onChange={handleFileChange}
-                  className="bg-white"
+                  className="h-12 cursor-pointer border-2 border-amber-500 bg-white file:mr-4 file:rounded-md file:border-0 file:bg-amber-500 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-amber-600"
                 />
+                <p className="text-center text-xs font-semibold text-amber-800">
+                  ⬆ Click Choose File to upload your payment screenshot
+                </p>
               </div>
 
               {preview && (

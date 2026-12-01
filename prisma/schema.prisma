@@ -104,6 +104,26 @@ model Player {
   season                 Season        @relation(fields: [seasonId], references: [id])
 }
 
+// Temporary hold after registration form — becomes a Player only after payment screenshot submit
+model PendingRegistration {
+  id           String   @id @default(uuid())
+  name         String
+  fatherName   String
+  phone        String
+  age          Int
+  role         String
+  battingStyle String?
+  bowlingStyle String?
+  panchayat    String
+  address      String
+  photoUrl     String
+  seasonId     String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([phone, seasonId])
+}
+
 model PaymentAdmin {
   id         String   @id @default(uuid())
   qrImageUrl String

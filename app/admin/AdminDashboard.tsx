@@ -6,10 +6,11 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Search, X } from "lucide-react";
+import { Search, Trash2, X } from "lucide-react";
 import toast from "react-hot-toast";
 import {
   approvePlayerPayment,
+  deletePlayer,
   getPlayersForAdmin,
   rejectPlayerPayment,
   type AdminPaymentTab,
@@ -25,7 +26,7 @@ type AdminPlayer = {
   panchayat: string;
   photoUrl: string | null;
   payment: boolean;
-  paymentStatus: "UNPAID" | "PENDING" | "APPROVED" | "REJECTED";
+  paymentStatus: "PENDING" | "APPROVED" | "REJECTED";
   paymentScreenshot: string | null;
   paymentRejectionReason: string | null;
   createdAt: string | Date;
@@ -33,7 +34,6 @@ type AdminPlayer = {
 
 const TABS: { key: AdminPaymentTab; label: string }[] = [
   { key: "ALL", label: "All" },
-  { key: "UNPAID", label: "Unpaid" },
   { key: "PENDING", label: "Pending" },
   { key: "APPROVED", label: "Approved" },
   { key: "REJECTED", label: "Rejected" },
@@ -59,7 +59,7 @@ export default function AdminDashboard({
   seasonId: string;
   seasonLabel: string;
 }) {
-  const [activeTab, setActiveTab] = useState<AdminPaymentTab>("ALL");
+  const [activeTab, setActiveTab] = useState<AdminPaymentTab>("PENDING");
   const [search, setSearch] = useState("");
   const [players, setPlayers] = useState<AdminPlayer[]>([]);
   const [loading, setLoading] = useState(false);
@@ -112,6 +112,27 @@ export default function AdminDashboard({
       playerId: selected.id,
       reason: rejectionReason,
     });
+    setActionLoading(false);
+
+    if (!res.success) {
+      toast.error(res.message);
+      return;
+    }
+
+    toast.success(res.message);
+    setSelected(null);
+    setRejectionReason("");
+    fetchPlayers();
+  };
+
+  const handleDelete = async (playerId: string, playerName: string) => {
+    const confirmed = window.confirm(
+      `Delete player "${playerName}"? They will be removed from all lists.`
+    );
+    if (!confirmed) return;
+
+    setActionLoading(true);
+    const res = await deletePlayer(playerId);
     setActionLoading(false);
 
     if (!res.success) {
@@ -232,20 +253,34 @@ export default function AdminDashboard({
                       </span>
                     </td>
                     <td className="p-3">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="border-yellow-400/50 text-yellow-400 hover:bg-yellow-400 hover:text-[#071A2E]"
-                        onClick={() => {
-                          setSelected(player);
-                          setRejectionReason(
-                            player.paymentRejectionReason || ""
-                          );
-                          setScreenshotOpen(false);
-                        }}
-                      >
-                        Review
-                      </Button>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="border-yellow-400/50 text-yellow-400 hover:bg-yellow-400 hover:text-[#071A2E]"
+                          onClick={() => {
+                            setSelected(player);
+                            setRejectionReason(
+                              player.paymentRejectionReason || ""
+                            );
+                            setScreenshotOpen(false);
+                          }}
+                        >
+                          Review
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          disabled={actionLoading}
+                          onClick={() =>
+                            handleDelete(player.id, player.name)
+                          }
+                          className="gap-1"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          Delete
+                        </Button>
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -386,11 +421,17 @@ export default function AdminDashboard({
               </p>
             )}
 
-            {selected.paymentStatus === "UNPAID" && (
-              <p className="text-sm text-white/60">
-                Player has registered but has not submitted payment proof yet.
-              </p>
-            )}
+            <div className="pt-2 border-t border-white/10">
+              <Button
+                disabled={actionLoading}
+                variant="destructive"
+                onClick={() => handleDelete(selected.id, selected.name)}
+                className="w-full gap-2"
+              >
+                <Trash2 className="h-4 w-4" />
+                {actionLoading ? "Deleting..." : "Delete Player"}
+              </Button>
+            </div>
           </div>
         </div>
       )}
