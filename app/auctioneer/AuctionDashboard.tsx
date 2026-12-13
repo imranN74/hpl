@@ -176,7 +176,7 @@ export default function AuctioneerDashboard({
             <table className="min-w-full text-sm">
               <thead className="bg-[#0b2c4d] text-yellow-400">
                 <tr>
-                  <th className="px-3 py-3">#</th>
+                  <th className="px-3 py-3">Sr No</th>
                   <th className="px-3 py-3">Name</th>
                   <th className="px-3 py-3">Phone</th>
 

@@ -67,6 +67,10 @@ export default function AdminDashboard({
   const [rejectionReason, setRejectionReason] = useState("");
   const [actionLoading, setActionLoading] = useState(false);
   const [screenshotOpen, setScreenshotOpen] = useState(false);
+  const [imagePreview, setImagePreview] = useState<{
+    url: string;
+    alt: string;
+  } | null>(null);
 
   const fetchPlayers = async () => {
     setLoading(true);
@@ -190,6 +194,7 @@ export default function AdminDashboard({
           <table className="w-full text-sm">
             <thead className="bg-white/5 text-left text-white/70">
               <tr>
+                <th className="p-3 w-14">Sr No</th>
                 <th className="p-3">Player</th>
                 <th className="p-3">Phone</th>
                 <th className="p-3">Role</th>
@@ -201,25 +206,46 @@ export default function AdminDashboard({
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="p-6 text-center text-white/60">
+                  <td colSpan={7} className="p-6 text-center text-white/60">
                     Loading players...
                   </td>
                 </tr>
               ) : players.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="p-6 text-center text-white/60">
+                  <td colSpan={7} className="p-6 text-center text-white/60">
                     No players found
                   </td>
                 </tr>
               ) : (
-                players.map((player) => (
+                players.map((player, index) => (
                   <tr
                     key={player.id}
                     className="border-t border-white/10 hover:bg-white/5"
                   >
+                    <td className="p-3 text-white/70 font-medium">
+                      {index + 1}
+                    </td>
                     <td className="p-3">
                       <div className="flex items-center gap-3">
-                        <div className="relative h-10 w-10 rounded-full overflow-hidden bg-white/10 shrink-0">
+                        <button
+                          type="button"
+                          disabled={!player.photoUrl}
+                          onClick={() => {
+                            if (!player.photoUrl) return;
+                            setImagePreview({
+                              url: player.photoUrl,
+                              alt: player.name,
+                            });
+                          }}
+                          className={`relative h-10 w-10 rounded-full overflow-hidden bg-white/10 shrink-0 ${
+                            player.photoUrl
+                              ? "cursor-pointer ring-offset-2 ring-offset-[#071A2E] hover:ring-2 hover:ring-yellow-400/70"
+                              : "cursor-default"
+                          }`}
+                          title={
+                            player.photoUrl ? "Tap to preview photo" : undefined
+                          }
+                        >
                           {player.photoUrl ? (
                             <Image
                               src={player.photoUrl}
@@ -228,8 +254,12 @@ export default function AdminDashboard({
                               className="object-cover"
                               unoptimized
                             />
-                          ) : null}
-                        </div>
+                          ) : (
+                            <span className="absolute inset-0 flex items-center justify-center text-xs font-bold text-white/50">
+                              {player.name.charAt(0)}
+                            </span>
+                          )}
+                        </button>
                         <div>
                           <p className="font-semibold">{player.name}</p>
                           <p className="text-xs text-white/50">
@@ -294,15 +324,57 @@ export default function AdminDashboard({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
           <div className="w-full max-w-lg rounded-2xl bg-[#0b2c4d] border border-white/10 p-5 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 className="text-xl font-bold text-yellow-400">
-                  {selected.name}
-                </h2>
-                <p className="text-sm text-white/60">{selected.fatherName}</p>
+              <div className="flex items-center gap-3 min-w-0">
+                <button
+                  type="button"
+                  disabled={!selected.photoUrl}
+                  onClick={() => {
+                    if (!selected.photoUrl) return;
+                    setImagePreview({
+                      url: selected.photoUrl,
+                      alt: selected.name,
+                    });
+                  }}
+                  className={`relative h-16 w-16 rounded-full overflow-hidden bg-white/10 shrink-0 border-2 border-yellow-400/40 ${
+                    selected.photoUrl
+                      ? "cursor-pointer hover:border-yellow-400"
+                      : "cursor-default"
+                  }`}
+                  title={
+                    selected.photoUrl ? "Tap to preview photo" : undefined
+                  }
+                >
+                  {selected.photoUrl ? (
+                    <Image
+                      src={selected.photoUrl}
+                      alt={selected.name}
+                      fill
+                      className="object-cover"
+                      unoptimized
+                    />
+                  ) : (
+                    <span className="absolute inset-0 flex items-center justify-center text-xl font-bold text-yellow-400/70">
+                      {selected.name.charAt(0)}
+                    </span>
+                  )}
+                </button>
+                <div className="min-w-0">
+                  <h2 className="text-xl font-bold text-yellow-400 truncate">
+                    {selected.name}
+                  </h2>
+                  <p className="text-sm text-white/60 truncate">
+                    {selected.fatherName}
+                  </p>
+                  {selected.photoUrl && (
+                    <p className="text-xs text-white/40 mt-0.5">
+                      Tap photo to preview
+                    </p>
+                  )}
+                </div>
               </div>
               <button
                 onClick={() => setSelected(null)}
-                className="text-white/60 hover:text-white"
+                className="text-white/60 hover:text-white shrink-0"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -354,7 +426,17 @@ export default function AdminDashboard({
                   </Button>
                 </div>
                 {screenshotOpen && (
-                  <div className="relative h-72 w-full rounded-xl overflow-hidden border border-white/10 bg-black/30">
+                  <button
+                    type="button"
+                    className="relative h-72 w-full rounded-xl overflow-hidden border border-white/10 bg-black/30 cursor-pointer hover:border-yellow-400/50"
+                    onClick={() =>
+                      setImagePreview({
+                        url: selected.paymentScreenshot!,
+                        alt: "Payment screenshot",
+                      })
+                    }
+                    title="Tap to preview"
+                  >
                     <Image
                       src={selected.paymentScreenshot}
                       alt="Payment screenshot"
@@ -362,7 +444,7 @@ export default function AdminDashboard({
                       className="object-contain"
                       unoptimized
                     />
-                  </div>
+                  </button>
                 )}
               </div>
             ) : (
@@ -431,6 +513,36 @@ export default function AdminDashboard({
                 <Trash2 className="h-4 w-4" />
                 {actionLoading ? "Deleting..." : "Delete Player"}
               </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {imagePreview && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/85 p-4"
+          onClick={() => setImagePreview(null)}
+        >
+          <div
+            className="relative max-w-3xl w-full"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setImagePreview(null)}
+              className="absolute -top-3 -right-1 z-10 bg-white/10 hover:bg-white/20 text-white rounded-full w-9 h-9 flex items-center justify-center"
+            >
+              <X className="h-5 w-5" />
+            </button>
+            <div className="relative w-full max-h-[80vh] min-h-[240px] rounded-xl overflow-hidden border border-white/20 bg-black/40">
+              <Image
+                src={imagePreview.url}
+                alt={imagePreview.alt}
+                width={1200}
+                height={1200}
+                className="w-full max-h-[80vh] object-contain"
+                unoptimized
+              />
             </div>
           </div>
         </div>
