@@ -215,7 +215,7 @@ export async function getPlayersForOwner({
     if (tab === "ALL") {
       const players = await prisma.player.findMany({
         where: baseWhere,
-        orderBy: { name: "asc" },
+        orderBy: { createdAt: "asc" },
         select: {
           id: true,
           name: true,
@@ -251,7 +251,7 @@ export async function getPlayersForOwner({
           ...baseWhere,
           teamId: null, // ✅ UNSOLD
         },
-        orderBy: { name: "asc" },
+        orderBy: { createdAt: "asc" },
         select: {
           id: true,
           name: true,
@@ -277,7 +277,7 @@ export async function getPlayersForOwner({
           ...baseWhere,
           teamId: ownerTeamId, // ✅ SOLD TO THIS OWNER (JWT-verified)
         },
-        orderBy: { name: "asc" },
+        orderBy: { createdAt: "asc" },
         select: {
           id: true,
           name: true,
@@ -935,7 +935,7 @@ export async function getPlayersForAdmin({
 
     const players = await prisma.player.findMany({
       where,
-      orderBy: { createdAt: "desc" },
+      orderBy: { createdAt: "asc" },
       select: {
         id: true,
         name: true,
@@ -1048,6 +1048,103 @@ export async function rejectPlayerPayment({
   } catch (error) {
     console.error("rejectPlayerPayment error:", error);
     return { success: false, message: "Failed to reject payment" };
+  }
+}
+
+//______PUBLIC PLAYER LIST (view only)____________
+
+export type PublicPlayer = {
+  id: string;
+  name: string;
+  fatherName: string;
+  age: number;
+  role: string;
+  battingStyle: string | null;
+  bowlingStyle: string | null;
+  panchayat: string;
+  photoUrl: string | null;
+  price: number | null;
+  teamName: string | null;
+  teamImage: string | null;
+};
+
+export async function getPublicPlayers() {
+  try {
+    const season = await prisma.season.findFirst({
+      where: { isActive: true },
+      orderBy: { seasonNumber: "desc" },
+      select: {
+        id: true,
+        seasonName: true,
+        seasonNumber: true,
+        year: true,
+      },
+    });
+
+    if (!season) {
+      return {
+        success: false as const,
+        message: "No active season found",
+        players: [] as PublicPlayer[],
+        season: null,
+      };
+    }
+
+    const players = await prisma.player.findMany({
+      where: {
+        seasonId: season.id,
+        isActive: true,
+        payment: true,
+      },
+      orderBy: { name: "asc" },
+      select: {
+        id: true,
+        name: true,
+        fatherName: true,
+        age: true,
+        role: true,
+        battingStyle: true,
+        bowlingStyle: true,
+        panchayat: true,
+        photoUrl: true,
+        price: true,
+        team: {
+          select: {
+            teamName: true,
+            teamImage: true,
+          },
+        },
+      },
+    });
+
+    const publicPlayers: PublicPlayer[] = players.map((player) => ({
+      id: player.id,
+      name: player.name,
+      fatherName: player.fatherName,
+      age: player.age,
+      role: player.role,
+      battingStyle: player.battingStyle,
+      bowlingStyle: player.bowlingStyle,
+      panchayat: player.panchayat,
+      photoUrl: player.photoUrl,
+      price: player.price,
+      teamName: player.team?.teamName ?? null,
+      teamImage: player.team?.teamImage ?? null,
+    }));
+
+    return {
+      success: true as const,
+      players: publicPlayers,
+      season,
+    };
+  } catch (error) {
+    console.error("getPublicPlayers error:", error);
+    return {
+      success: false as const,
+      message: "Failed to load players",
+      players: [] as PublicPlayer[],
+      season: null,
+    };
   }
 }
 

@@ -83,6 +83,12 @@ export default function Navbar({
             </Link>
           </li>
 
+          <li>
+            <Link href="/players" className="hover:text-yellow-400 transition">
+              Player Lists
+            </Link>
+          </li>
+
           {account?.isLoggedIn ? (
             <li>
               <Link
@@ -220,6 +226,15 @@ export default function Navbar({
                 className="block hover:text-yellow-400"
               >
                 Teams
+              </Link>
+            </li>
+            <li>
+              <Link
+                href="/players"
+                onClick={() => setMobileOpen(false)}
+                className="block hover:text-yellow-400"
+              >
+                Player Lists
               </Link>
             </li>
 

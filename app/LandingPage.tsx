@@ -340,7 +340,7 @@ export default function HomePage({ currentSeason }: { currentSeason: any }) {
           </p>
 
           <div className="flex justify-center gap-6 text-gray-400">
-            {["About", "Teams", "Contact"].map((link) => (
+            {["About", "Teams", "Players", "Contact"].map((link) => (
               <Link
                 key={link}
                 href={`/${link.toLowerCase()}`}
