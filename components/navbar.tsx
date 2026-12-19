@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { logoutAction } from "@/app/actions/login";
 import LogoutButton from "./LogoutButton";
+import { isRegistrationClosed } from "@/lib/registration";
 
 export default function Navbar({
   account,
@@ -27,7 +28,7 @@ export default function Navbar({
   const [seasonOpen, setSeasonOpen] = useState(false);
 
   // console.log(account, "acccccc.....");
-  const isAuctionOver = new Date() > new Date(season?.auctionDate);
+  const registrationClosed = isRegistrationClosed(season?.auctionDate);
 
   return (
     <header className="fixed top-0 left-0 w-full z-50 bg-[#071A2E]/90 backdrop-blur border-b border-white/10 text-white">
@@ -63,10 +64,10 @@ export default function Navbar({
 
           <li>
             <Link
-              href={!isAuctionOver ? "/register" : "/register-soon"}
+              href={!registrationClosed ? "/register" : "/register-soon"}
               className="text-White  hover:text-yellow-400 transition"
             >
-              {!isAuctionOver ? "Register Now🔥" : "Registration"}
+              {!registrationClosed ? "Register Now🔥" : "Registration"}
             </Link>
           </li>
 
@@ -195,11 +196,11 @@ export default function Navbar({
 
             <li>
               <Link
-                href={!isAuctionOver ? "/register" : "/register-soon"}
+                href={!registrationClosed ? "/register" : "/register-soon"}
                 onClick={() => setMobileOpen(false)}
                 className="block text-green-500 font-bold hover:text-yellow-400"
               >
-                {!isAuctionOver ? "Register Now🔥" : "Registration"}
+                {!registrationClosed ? "Register Now🔥" : "Registration"}
               </Link>
             </li>
 

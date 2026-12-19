@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { isRegistrationClosed } from "@/lib/registration";
 
 export default function HomePage({ currentSeason }: { currentSeason: any }) {
   const isAuctionOver = new Date() > new Date(currentSeason?.auctionDate);
+  const registrationClosed = isRegistrationClosed(currentSeason?.auctionDate);
   const isEndDate = new Date() > new Date(currentSeason?.endDate);
 
   const formatSeasonDate = (value?: string | Date | null) => {
@@ -57,7 +59,7 @@ export default function HomePage({ currentSeason }: { currentSeason: any }) {
 
           <div className="mt-12 flex flex-col sm:flex-row gap-6 justify-center">
             <Link
-              href={!isAuctionOver ? "/register" : "/register-soon"}
+              href={!registrationClosed ? "/register" : "/register-soon"}
               className="group relative bg-linear-to-r from-yellow-400 to-yellow-500 text-black px-10 py-5 rounded-2xl font-bold overflow-hidden shadow-2xl hover:shadow-yellow-400/50 transition-all duration-300 hover:scale-105"
             >
               <span className="relative z-10">Player Registration</span>
@@ -300,7 +302,7 @@ export default function HomePage({ currentSeason }: { currentSeason: any }) {
           </p>
 
           <Link
-            href={!isAuctionOver ? "/register" : "/register-soon"}
+            href={!registrationClosed ? "/register" : "/register-soon"}
             className="group inline-block relative bg-black text-yellow-400 px-14 py-6 rounded-3xl font-extrabold text-lg overflow-hidden shadow-2xl hover:shadow-black/50 transition-all duration-300 hover:scale-105"
           >
             <span className="relative z-10">Register for HPL 2025</span>

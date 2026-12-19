@@ -3,6 +3,7 @@
 import prisma from "@/lib/prisma";
 import cloudinary from "@/lib/cloudinary";
 import { getCurrentAccount } from "@/lib/auth";
+import { isRegistrationClosed } from "@/lib/registration";
 
 export interface PlayerInput {
   name: string;
@@ -52,6 +53,19 @@ export async function playerRegistration(formData: FormData) {
     const ageNumber = parseInt(age);
     if (isNaN(ageNumber)) {
       return { success: false, message: "Invalid age" };
+    }
+
+    const season = await prisma.season.findUnique({
+      where: { id: seasonId },
+      select: { auctionDate: true, isActive: true },
+    });
+
+    if (!season || !season.isActive) {
+      return { success: false, message: "No active season available" };
+    }
+
+    if (isRegistrationClosed(season.auctionDate)) {
+      return { success: false, message: "Registration is closed" };
     }
 
     /* ===================== DUPLICATE CHECK ===================== */
@@ -671,6 +685,15 @@ export async function submitPaymentProof(formData: FormData) {
     });
 
     if (pending) {
+      const pendingSeason = await prisma.season.findUnique({
+        where: { id: pending.seasonId },
+        select: { auctionDate: true },
+      });
+
+      if (isRegistrationClosed(pendingSeason?.auctionDate)) {
+        return { success: false, message: "Registration is closed" };
+      }
+
       const existingPlayer = await prisma.player.findFirst({
         where: {
           phone: pending.phone,
@@ -801,11 +824,16 @@ export async function getPaymentPageData(playerId: string) {
           year: true,
           registrationFee: true,
           isActive: true,
+          auctionDate: true,
         },
       });
 
       if (!season) {
         return { success: false as const, message: "Season not found" };
+      }
+
+      if (isRegistrationClosed(season.auctionDate)) {
+        return { success: false as const, message: "Registration is closed" };
       }
 
       return {
