@@ -1,13 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import type { Player } from "@/app/owner/OwnerDashboard";
 import { Button } from "./ui/button";
-import {
-  updatePlayerPhoto,
-  updatePlayerPhone,
-  updatePlayerRole,
-} from "@/app/actions/players";
+import { updatePlayerPhone, updatePlayerRole } from "@/app/actions/players";
 import toast from "react-hot-toast";
 
 const PLAYER_ROLES = [
@@ -26,10 +22,8 @@ export function PlayerDetailsModal({
   onClose: () => void;
   auctionDate: Date;
 }) {
-  const isAuctionOver = new Date() > new Date(auctionDate);
   const [previewOpen, setPreviewOpen] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const [currentPhotoUrl, setCurrentPhotoUrl] = useState(player.photoUrl);
+  const currentPhotoUrl = player.photoUrl;
   const [currentPhone, setCurrentPhone] = useState(player.phone);
   const [currentRole, setCurrentRole] = useState(player.role);
   const [isEditingPhone, setIsEditingPhone] = useState(false);
@@ -38,40 +32,10 @@ export function PlayerDetailsModal({
   const [roleInput, setRoleInput] = useState(player.role);
   const [updatingPhone, setUpdatingPhone] = useState(false);
   const [updatingRole, setUpdatingRole] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleImageClick = () => {
-    if (uploading) return;
-    fileInputRef.current?.click();
-  };
-
-  // console.log(player, "pppppppppppp");
-
-  const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    try {
-      setUploading(true);
-
-      const formData = new FormData();
-      formData.append("photo", file);
-      formData.append("playerId", player.id);
-
-      const result = await updatePlayerPhoto(formData);
-
-      if (result.success) {
-        setCurrentPhotoUrl(result.photoUrl!);
-        toast.success("Photo updated successfully!");
-      } else {
-        toast.error(result.message);
-      }
-    } catch (error) {
-      console.error(error);
-      toast.error("Failed to update photo");
-    } finally {
-      setUploading(false);
-    }
+    if (!currentPhotoUrl) return;
+    setPreviewOpen(true);
   };
 
   const handlePhoneUpdate = async () => {
@@ -144,50 +108,6 @@ export function PlayerDetailsModal({
 
   return (
     <>
-      {/* Hidden file input */}
-      <input
-        title="player image"
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={handleImageChange}
-      />
-
-      {/* FULL SCREEN LOADER */}
-      {uploading && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/90 backdrop-blur-md">
-          <div className="text-center">
-            <div className="relative">
-              {/* Spinning ring */}
-              <div className="w-24 h-24 border-8 border-cyan-500/30 border-t-cyan-500 rounded-full animate-spin mx-auto"></div>
-
-              {/* Center icon */}
-              <div className="absolute inset-0 flex items-center justify-center">
-                <svg
-                  className="w-10 h-10 text-cyan-400"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                  />
-                </svg>
-              </div>
-            </div>
-
-            <p className="text-white text-lg font-semibold mt-6">
-              Uploading Image...
-            </p>
-            <p className="text-cyan-400/80 text-sm mt-2">Please wait</p>
-          </div>
-        </div>
-      )}
-
       {/* MAIN MODAL */}
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
         <div className="w-full max-w-lg rounded-2xl bg-linear-to-br from-slate-900 via-slate-800 to-slate-900 border border-cyan-500/20 shadow-2xl shadow-cyan-500/10 text-white relative overflow-hidden">
@@ -207,7 +127,7 @@ export function PlayerDetailsModal({
               <div className="relative">
                 <div
                   className={`relative ${
-                    !uploading ? "cursor-pointer" : "cursor-not-allowed"
+                    currentPhotoUrl ? "cursor-pointer" : "cursor-default"
                   } group`}
                   onClick={handleImageClick}
                 >
@@ -223,39 +143,15 @@ export function PlayerDetailsModal({
                         {player.name.charAt(0)}
                       </span>
                     )}
-
-                    {/* Upload overlay */}
-                    {!uploading && (
-                      <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
-                        <svg
-                          className="w-8 h-8 text-white"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
-                          />
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"
-                          />
-                        </svg>
-                      </div>
-                    )}
                   </div>
                   <div className="absolute inset-0 rounded-full border-2 border-cyan-400/20 animate-pulse" />
                 </div>
 
-                {/* Click to update hint */}
-                <p className="text-xs text-center text-cyan-400/60 mt-2">
-                  Click to update photo
-                </p>
+                {currentPhotoUrl && (
+                  <p className="text-xs text-center text-cyan-400/60 mt-2">
+                    Click photo to preview
+                  </p>
+                )}
 
                 {/* View Photo Button */}
                 {currentPhotoUrl && (

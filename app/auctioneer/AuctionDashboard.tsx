@@ -220,7 +220,22 @@ export default function AuctioneerDashboard({
                     className="border-t border-white/10 hover:bg-white/5 cursor-pointer"
                   >
                     <td className="px-3 py-3">{index + 1}</td>
-                    <td className="px-3 py-3 capitalize">{p.name}</td>
+                    <td className="px-3 py-3">
+                      <div className="flex items-center gap-3">
+                        {p.photoUrl ? (
+                          <img
+                            src={p.photoUrl}
+                            alt={p.name}
+                            className="h-10 w-10 rounded-full object-cover border border-white/10 shrink-0"
+                          />
+                        ) : (
+                          <div className="h-10 w-10 rounded-full bg-yellow-400/20 text-yellow-400 flex items-center justify-center font-bold uppercase shrink-0">
+                            {p.name.charAt(0)}
+                          </div>
+                        )}
+                        <span className="capitalize font-medium">{p.name}</span>
+                      </div>
+                    </td>
                     <td className="px-3 py-3">{p.phone}</td>
 
                     {activeTab === "ALL" && (
