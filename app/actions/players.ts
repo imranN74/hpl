@@ -160,6 +160,7 @@ export type GetPlayersResponse = {
     panchayat: string;
     teamId?: string | null;
     fatherName: string;
+    price?: number | null;
   }[];
   isAuctionOver: boolean;
   noPlayersBought?: boolean;
@@ -286,6 +287,7 @@ export async function getPlayersForOwner({
           panchayat: true,
           teamId: true,
           fatherName: true,
+          price: true,
         },
       });
 
@@ -310,6 +312,58 @@ export async function getPlayersForOwner({
       message: "Something went wrong",
       players: [],
       isAuctionOver: false,
+    };
+  }
+}
+
+//______OWNER TOTAL SPENT ON PLAYERS____________
+
+export async function getOwnerTotalSpent(seasonId: string) {
+  try {
+    const account = await getCurrentAccount();
+
+    if (!account.isLoggedIn || account.accountType !== "OWNER") {
+      return {
+        success: false,
+        message: "Unauthorized",
+        totalSpent: 0,
+        playersBought: 0,
+      };
+    }
+
+    const ownerTeamId = account.owner.teamId;
+
+    if (!seasonId || !ownerTeamId) {
+      return {
+        success: false,
+        message: "Season or team not found",
+        totalSpent: 0,
+        playersBought: 0,
+      };
+    }
+
+    const result = await prisma.player.aggregate({
+      where: {
+        seasonId,
+        isActive: true,
+        teamId: ownerTeamId,
+      },
+      _sum: { price: true },
+      _count: { _all: true },
+    });
+
+    return {
+      success: true,
+      totalSpent: result._sum.price ?? 0,
+      playersBought: result._count._all,
+    };
+  } catch (error) {
+    console.error("getOwnerTotalSpent error:", error);
+    return {
+      success: false,
+      message: "Failed to calculate total amount spent",
+      totalSpent: 0,
+      playersBought: 0,
     };
   }
 }

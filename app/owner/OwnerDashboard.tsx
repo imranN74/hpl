@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Search, BadgeInfo } from "lucide-react";
-import { getPlayersForOwner } from "../actions/players";
+import { getPlayersForOwner, getOwnerTotalSpent } from "../actions/players";
 import { PlayerDetailsModal } from "@/components/PlayerDetailModal";
 
 export type Player = {
@@ -16,6 +16,7 @@ export type Player = {
   photoUrl?: string | null;
   teamId?: string | null;
   fatherName: string;
+  price?: number | null;
 };
 
 type TabType = "ALL" | "UNSOLD" | "YOUR";
@@ -36,11 +37,31 @@ export default function OwnerDashboardClient({
   const [isAuctionOver, setIsAuctionOver] = useState(false);
   const [noPlayersBought, setNoPlayersBought] = useState(false);
   const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
+  const [totalSpent, setTotalSpent] = useState(0);
+  const [playersBought, setPlayersBought] = useState(0);
+  const [spendingLoading, setSpendingLoading] = useState(true);
 
   /* ---------- auction status ---------- */
   useEffect(() => {
     setIsAuctionOver(new Date() > new Date(auctionDate));
   }, [auctionDate]);
+
+  /* ---------- total money spent on players bought by this owner ---------- */
+  useEffect(() => {
+    async function fetchTotalSpent() {
+      setSpendingLoading(true);
+      const res = await getOwnerTotalSpent(seasonId);
+
+      if (res.success) {
+        setTotalSpent(res.totalSpent);
+        setPlayersBought(res.playersBought);
+      }
+
+      setSpendingLoading(false);
+    }
+
+    fetchTotalSpent();
+  }, [seasonId]);
 
   /* ---------- fetch players ---------- */
   useEffect(() => {
@@ -78,6 +99,24 @@ export default function OwnerDashboardClient({
           <p className="text-sm text-white/70">
             Player auction & team management
           </p>
+        </div>
+
+        {/* TOTAL SPENT */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 px-1">
+          <div className="rounded-xl border border-yellow-400/30 bg-[#071A2E]/70 px-4 py-4">
+            <p className="text-sm text-white/70">Total Amount Spent on Players</p>
+            <p className="mt-1 text-2xl md:text-3xl font-extrabold text-yellow-400">
+              {spendingLoading
+                ? "..."
+                : `₹${totalSpent.toLocaleString("en-IN")}`}
+            </p>
+          </div>
+          <div className="rounded-xl border border-white/10 bg-[#071A2E]/70 px-4 py-4">
+            <p className="text-sm text-white/70">Players Bought</p>
+            <p className="mt-1 text-2xl md:text-3xl font-extrabold text-white">
+              {spendingLoading ? "..." : playersBought}
+            </p>
+          </div>
         </div>
 
         {/* CONTROLS */}
@@ -142,6 +181,9 @@ export default function OwnerDashboardClient({
                 <th className="px-4 py-3 text-left hidden md:block">
                   Panchayat
                 </th>
+                {activeTab === "YOUR" && (
+                  <th className="px-4 py-3 text-left">Price</th>
+                )}
                 <th className="px-4 py-3 text-center">Info</th>
               </tr>
             </thead>
@@ -150,7 +192,7 @@ export default function OwnerDashboardClient({
               {!loading && players.length === 0 && (
                 <tr>
                   <td
-                    colSpan={5}
+                    colSpan={activeTab === "YOUR" ? 7 : 6}
                     className="px-4 py-6 text-center text-white/60"
                   >
                     No players found
@@ -172,6 +214,13 @@ export default function OwnerDashboardClient({
                   <td className="px-2 py-3 hidden md:block capitalize">
                     {p.panchayat}
                   </td>
+                  {activeTab === "YOUR" && (
+                    <td className="px-4 py-3 font-semibold text-yellow-400">
+                      {p.price != null
+                        ? `₹${p.price.toLocaleString("en-IN")}`
+                        : "-"}
+                    </td>
+                  )}
                   <td className="px-4 py-3 text-center">
                     <button
                       title="info"
@@ -187,7 +236,7 @@ export default function OwnerDashboardClient({
               {loading && (
                 <tr>
                   <td
-                    colSpan={5}
+                    colSpan={activeTab === "YOUR" ? 7 : 6}
                     className="px-4 py-6 text-center text-white/50"
                   >
                     Loading players...
